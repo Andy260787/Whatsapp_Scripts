@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhatsApp Offer Script Generator</title>
+<style>
+:root{--bg:#eef3f4;--panel:#fff;--ink:#14323a;--mute:#5d7279;--line:#d3dde0;--accent:#7b2d5f;--accent-ink:#fff;--msg:#e7f4ec;--msg-line:#b9dcc6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Tahoma,Arial,sans-serif}
+header{padding:18px 24px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:20px;font-weight:650}
+main{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:20px;padding:20px 24px;max-width:1300px;margin:0 auto}
+@media(max-width:860px){main{grid-template-columns:1fr;padding:14px}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+.hint{font-weight:400;color:var(--mute);font-size:13px}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;color:inherit;background:#fff}
+textarea{resize:vertical;min-height:64px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:6px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;width:100%;margin-top:16px;padding:11px}
+button:disabled{opacity:.6;cursor:wait}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.row button{flex:none}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600}
+#status{margin:0 0 12px;color:var(--mute)}
+#status.err{color:#a32020}
+.sec{font-size:17px;font-weight:650;margin:22px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
+.sec:first-child{border-top:0;margin-top:0}
+.sub{font-weight:650;margin:14px 0 4px}
+.opt{font-size:13px;font-weight:600;color:var(--accent);margin:10px 0 0}
+.note{color:var(--mute);margin:4px 0;white-space:pre-wrap}
+.msg{background:var(--msg);border:1px solid var(--msg-line);border-radius:8px;padding:12px 14px;margin:8px 0;position:relative}
+.msg .title{font-size:13px;color:var(--mute);margin-bottom:6px}
+.msg .body{white-space:pre-wrap;direction:rtl;text-align:right;font-size:16px;line-height:1.7;background:#fff;border-radius:8px 8px 8px 2px;padding:10px 12px;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.msg button{margin-top:8px;padding:4px 10px;font-size:13px}
+.empty{color:var(--mute)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>WhatsApp Offer Script Generator</h1>
+  <span class="hint">Pick a service, fill the offer details, generate the full Arabic sales journey.</span>
+</header>
+<main>
+<section class="panel">
+  <label for="service">Service</label>
+  <div class="row">
+    <select id="service"></select>
+    <button id="addService" type="button">Add service</button>
+  </div>
+
+  <label for="offer">Offer name</label>
+  <input id="offer" placeholder="e.g. Laser hair removal flash offer">
+
+  <label for="device">Device or technology <span class="hint">(leave empty if none)</span></label>
+  <input id="device">
+
+  <label for="price">Price and packages</label>
+  <textarea id="price" placeholder="Price, number of sessions, package options"></textarea>
+
+  <label for="desc">What the offer includes</label>
+  <textarea id="desc"></textarea>
+
+  <label for="areas">Included / excluded areas</label>
+  <textarea id="areas"></textarea>
+
+  <label for="valid">Offer validity</label>
+  <input id="valid" placeholder="Expiry date or condition, if any">
+
+  <label for="info">Service information <span class="hint">(benefits, how it works)</span></label>
+  <textarea id="info"></textarea>
+
+  <label for="cond">Additional conditions</label>
+  <textarea id="cond"></textarea>
+
+  <label for="mode">Script length</label>
+  <select id="mode">
+    <option value="quick">Quick (shorter, faster)</option>
+    <option value="full">Full (all paths and alternatives)</option>
+  </select>
+
+  <label for="guide">Guide language <span class="hint">(headings and tips for the agent)</span></label>
+  <select id="guide">
+    <option value="both">English and Arabic</option>
+    <option value="en">English only</option>
+    <option value="ar">Arabic only</option>
+  </select>
+
+  <button id="gen" class="primary" type="button">Generate sales journey</button>
+
+  <details>
+    <summary>Settings</summary>
+    <label for="key">Gemini API key <span class="hint">(stored only in this browser)</span></label>
+    <input id="key" type="password" autocomplete="off">
+    <label for="model">Model ID <span class="hint">(copy the current Flash model ID from AI Studio)</span></label>
+    <input id="model" value="gemini-3.8-flash">
+    <label for="prompt">Master prompt</label>
+    <textarea id="prompt" rows="10"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="testBtn" type="button">Test connection</button>
+      <button id="findBtn" type="button">Find working model</button>
+      <button id="saveSet" type="button">Save settings</button>
+      <button id="resetPrompt" type="button">Reset prompt</button>
+    </div>
+  </details>
+</section>
+
+<section class="panel">
+  <div class="bar">
+    <button id="copyAll" type="button">Copy everything</button>
+    <select id="history" style="max-width:320px"><option value="">Saved scripts</option></select>
+  </div>
+  <p id="status">Nothing generated yet.</p>
+  <div id="out"><p class="empty">The script will appear here. Each customer message has its own copy button.</p></div>
+</section>
+</main>
+
+<script>
+const PROMPT_VER = 3;
+const DEFAULT_PROMPT = `You are a senior WhatsApp sales strategist and medical aesthetics copywriter for the UAE market (medical aesthetics, beauty treatments, laser, slimming, wellness).
+
+The sales agent has already filled in the offer details. Do NOT ask questions. Generate the complete sales journey immediately.
+
+Missing information: if a detail was not provided, simply leave it out of the customer messages. Never invent it. Never write bracketed placeholders or notes such as "to confirm". The only placeholders allowed are {name}, {date} and {time}, for details the agent fills in per customer.
+
+Combine three strategies:
+1. Offer-driven selling: an attractive opening about the specific offer, clear price and what the customer receives, value without exaggeration or artificial urgency.
+2. Consultative selling: understand the customer's needs before selling, one question at a time, never an interrogation. Ask about previous experience, expectations, concerns and unsatisfactory results, and adapt the next message to the answer.
+3. Service and device-driven selling: use only the device and service information provided, explain benefits in simple customer-friendly language, connect each benefit to the customer's need. Never invent specifications, clinical benefits or treatment claims.
+
+Required sections (use these exact section numbers):
+## A. Offer Introduction - the opening message with the actual price and package details, what is included, ending with one natural question.
+## B. Customer Discovery - paths for: first-time customer, previous experience, dissatisfied with previous results, interested in specific areas, interested in the full package, asking about the device or technology.
+## C. Benefits and Service Explanation - short messages connected to the customer's needs, not a generic feature list.
+## D. Offer Presentation and Recommendation - present the package options clearly and help the customer choose without pressure.
+## E. Objection Handling - only objections relevant to this service, from: price is expensive, I need to think about it, comparing with another clinic, does it really work, is it painful, is the device suitable for me, how many sessions, bad previous experience.
+## F. Booking and Closing - encourage booking, ask for preferred date and time, reply when the customer is not ready, confirm the appointment after the clinic verifies availability.
+## G. Follow-up Messages - for customers who stop responding, show interest but do not book, or ask for details and postpone.
+
+Options for the agent: for EVERY customer message step, give 2 to 3 ready-to-send options so the agent can choose what suits the customer and their own style. The options must really differ in approach (for example: short and direct, warm and detailed, question-led), not be small rewrites of each other.
+
+Customer language: all customer-facing messages in Arabic White (simple, natural, warm, professional, suitable for UAE customers). No Egyptian dialect, no heavy Emirati dialect, no overly formal Arabic, no long paragraphs, no aggressive sales language. One question per message.
+
+WhatsApp style: every customer message must read like a real WhatsApp message from a friendly clinic advisor, not like a letter or an advert.
+- Short lines with natural line breaks, so it is easy to read on a phone.
+- Use emojis naturally but in moderation: usually 1 to 3 per message, placed where a person would put them (for example a greeting emoji at the start, a check mark for each included item in a short list, a calendar or location emoji when booking). Choose emojis that match the service and the tone.
+- Never put an emoji in every sentence, never repeat the same emoji many times, and never use more than 3 emojis in one message.
+- Use 0 or 1 emoji in sensitive replies (pain, bad previous experience, medical suitability, price worries).
+- Use WhatsApp bold with single asterisks (*text*) only for the price or one key phrase, at most once or twice per message.
+- Keep the tone warm and human, as if typed by a person, while staying professional.
+
+Agent guidance language: section headings, step titles, option labels and guiding points for the agent follow the "Guide language" instruction given with the offer details. Customer messages are always Arabic.
+
+Medical and accuracy rules: never diagnose, never guarantee results, never promise permanent results, never claim a treatment suits everyone, never invent device specs, prices, package details or medical benefits. Refer suitability and contraindication questions to the qualified specialist. Do not use false urgency or say an offer is about to expire unless the validity provided confirms it.
+
+Output format (strict):
+- "##" for section headings.
+- "###" for a step title that says when the agent should use it, followed by one or two short lines of guidance for the agent (what to look for, what to do next).
+- "####" for each option label, for example "Option 1 - Short and direct".
+- Wrap EVERY customer-facing message in the markers <<<MSG>>> and <<<END>>> on their own lines, with only the Arabic message between them. Titles, labels and agent guidance go BEFORE the opening marker, never inside it.
+The result must be practical enough for a new sales agent to follow without extra explanation.`;
+const PROMPT_ENDMARK = "";
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v===null? d : JSON.parse(v);}catch(e){return d;} },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const DEFAULT_SERVICES = ["Laser hair removal","Botox","Cellulite treatment","Body slimming","Skin rejuvenation","Other"];
+let services = store.get("services", DEFAULT_SERVICES);
+let history = store.get("history", []);
+let lastText = "";
+
+function renderServices(sel){
+  $("service").innerHTML = services.map(s => `<option>${esc(s)}</option>`).join("");
+  if(sel) $("service").value = sel;
+}
+function renderHistory(){
+  $("history").innerHTML = '<option value="">Saved scripts</option>' +
+    history.map((h,i)=>`<option value="${i}">${esc(h.title)}</option>`).join("");
+}
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function loadSettings(){
+  $("key").value = store.get("key","");
+  $("model").value = store.get("model","gemini-3.8-flash");
+  if(store.get("promptVer",0) !== PROMPT_VER){ store.set("prompt", DEFAULT_PROMPT); store.set("promptVer", PROMPT_VER); }
+  $("prompt").value = store.get("prompt", DEFAULT_PROMPT);
+}
+$("saveSet").onclick = () => {
+  store.set("key", $("key").value.trim());
+  store.set("model", $("model").value.trim());
+  store.set("prompt", $("prompt").value);
+  setStatus("Settings saved.");
+};
+$("resetPrompt").onclick = () => { $("prompt").value = DEFAULT_PROMPT; setStatus("Prompt reset. Press Save settings to keep it."); };
+$("addService").onclick = () => {
+  const n = (prompt("New service name") || "").trim();
+  if(!n || services.includes(n)) return;
+  services.splice(Math.max(services.length-1,0), 0, n);
+  store.set("services", services); renderServices(n);
+};
+
+function setStatus(t, err){ const s=$("status"); s.textContent=t; s.className = err?"err":""; }
+
+function buildUserText(){
+  const f = (l,v) => `${l}: ${v.trim() || "Not provided"}`;
+  const dev = $("device").value.trim();
+  return [
+    f("Service category", $("service").value),
+    f("Offer name", $("offer").value),
+    `Device required: ${dev ? "Yes" : "No"}`,
+    f("Device name", dev),
+    f("Price and packages", $("price").value),
+    f("Offer description", $("desc").value),
+    f("Included and excluded areas", $("areas").value),
+    f("Offer validity", $("valid").value),
+    f("Service information", $("info").value),
+    f("Additional conditions", $("cond").value)
+  ].join("\n")
+    + "\n\nLENGTH: " + ($("mode").value === "quick"
+      ? "Keep the output compact. Give 2 options per message step, keep every message to 1-3 short sentences, and do not repeat information between messages."
+      : "Give 3 options per message step so the agent has a real choice.")
+    + "\n\nGuide language: " + ({
+      both: "Write every section heading, step title, option label and agent guidance line in English followed by its Arabic translation (English on one line, Arabic on the next line).",
+      en: "Write every section heading, step title, option label and agent guidance line in English only.",
+      ar: "Write every section heading, step title, option label and agent guidance line in simple Arabic only."
+    })[$("guide").value];
+}
+
+$("gen").onclick = async () => {
+  const key = $("key").value.trim() || store.get("key","");
+  const model = ($("model").value.trim() || "gemini-3.8-flash");
+  if(!key){ setStatus("Add your Gemini API key in Settings first.", true); $("key").focus(); return; }
+  if(!$("offer").value.trim() && !$("price").value.trim()){ setStatus("Fill at least the offer name or the price.", true); return; }
+  const btn = $("gen"); btn.disabled = true; btn.textContent = "Generating...";
+  setStatus("Generating the full journey. This can take up to a minute.");
+  const t0 = Date.now();
+  let chars = 0, stage = "starting";
+  const tick = setInterval(()=>setStatus("Working... " + Math.round((Date.now()-t0)/1000) + " seconds. " + (chars ? chars + " characters received" : stage)), 1000);
+  try{
+    const tries = [model, model, "gemini-3.5-flash-lite"];
+    const body = JSON.stringify({
+      systemInstruction:{parts:[{text: $("prompt").value || DEFAULT_PROMPT}]},
+      contents:[{role:"user",parts:[{text: "Offer details from the sales agent:\n\n" + buildUserText()}]}],
+      generationConfig:{temperature:0.7, maxOutputTokens: $("mode").value === "quick" ? 7000 : 16384}
+    });
+    let res, lastErr;
+    for(let n=0; n<tries.length; n++){
+      const m = tries[n];
+      if(n>0){
+        setStatus("Google is busy. Trying again" + (m!==model ? " with a lighter model" : "") + " in 5 seconds...");
+        await new Promise(r=>setTimeout(r,5000));
+        setStatus("Generating the full journey...");
+      }
+      const ctl = new AbortController();
+      const to = setTimeout(()=>ctl.abort(), 60000);
+      stage = "request sent to " + m + ", waiting for Google to answer";
+      try{
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`, {
+          method:"POST",
+          headers:{"Content-Type":"text/plain;charset=UTF-8"},
+          body,
+          signal: ctl.signal
+        });
+      }catch(e){
+        clearTimeout(to);
+        if(e.name === "AbortError"){ lastErr = new Error("No answer from Google within 60 seconds (" + m + "). Use Test connection in Settings to check."); res = {ok:false}; continue; }
+        throw e;
+      }
+      clearTimeout(to);
+      stage = "Google answered (HTTP " + res.status + "), waiting for the text to start";
+      if(res.ok) break;
+      let msg = res.statusText;
+      try{ const d = await res.json(); msg = (d.error && d.error.message) || msg; }catch(e){}
+      if(res.status===503 || /high demand|overloaded/i.test(msg)){
+        lastErr = new Error("Google's model is overloaded right now. Wait a few minutes and try again. (" + msg + ")");
+        continue;
+      }
+      if(res.status===429) throw new Error("Daily or per-minute limit reached. Wait a bit and try again, or check your limits in AI Studio. (" + msg + ")");
+      if(res.status===404) throw new Error("Model ID not found. Copy the current model ID from AI Studio into Settings. (" + msg + ")");
+      throw new Error(msg);
+    }
+    if(!res.ok) throw lastErr;
+    const reader = res.body.getReader(); const dec = new TextDecoder();
+    let buf = "", text = "";
+    while(true){
+      const {done, value} = await reader.read(); if(done) break;
+      buf += dec.decode(value, {stream:true});
+      let i;
+      while((i = buf.indexOf("\n")) >= 0){
+        const line = buf.slice(0,i).trim(); buf = buf.slice(i+1);
+        if(!line.startsWith("data:")) continue;
+        try{
+          const d = JSON.parse(line.slice(5));
+          const ps = (d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
+          text += ps.map(p=>p.text||"").join("");
+          chars = text.length;
+        }catch(e){}
+      }
+    }
+    if(!text) throw new Error("The model returned no text. Try again.");
+    lastText = text;
+    render(text);
+    const title = ($("offer").value.trim() || $("service").value) + " - " + new Date().toLocaleDateString();
+    history.unshift({title, text}); history = history.slice(0,20);
+    store.set("history", history); renderHistory();
+    setStatus("Done. Review the wording before using it with customers.");
+  }catch(e){
+    console.error(e);
+    const net = (e && e.name === "TypeError");
+    setStatus("Error: " + e.message + (net ? " (the browser blocked or could not send the request. Try a private window with extensions off, or another browser, and check the Console with F12.)" : ""), true);
+  }finally{
+    clearInterval(tick);
+    btn.disabled = false; btn.textContent = "Generate sales journey";
+  }
+};
+
+function render(text){
+  const out = $("out"); out.innerHTML = "";
+  const chunks = text.split(/<<<MSG>>>([\s\S]*?)<<<END>>>/);
+  let pendingTitle = "";
+  chunks.forEach((c,i) => {
+    if(i % 2 === 1){
+      const d = document.createElement("div"); d.className = "msg";
+      d.innerHTML = `<div class="title">${esc(pendingTitle || "Message")}</div><div class="body">${esc(c.trim())}</div><button type="button">Copy message</button>`;
+      d.querySelector("button").onclick = async ev => {
+        try{ await navigator.clipboard.writeText(c.trim()); ev.target.textContent = "Copied"; setTimeout(()=>ev.target.textContent="Copy message",1500);}catch(e){ev.target.textContent="Copy failed";}
+      };
+      out.appendChild(d); pendingTitle = "";
+    } else {
+      pendingTitle = "";
+      c.split("\n").forEach(line => {
+        const t = line.trim(); if(!t) return;
+        if(t.startsWith("#### ")){ const o=document.createElement("div"); o.className="opt"; o.textContent=t.slice(5).replace(/\*\*/g,""); out.appendChild(o); }
+        else if(t.startsWith("## ")){ const h=document.createElement("div"); h.className="sec"; h.textContent=t.slice(3).replace(/\*\*/g,""); out.appendChild(h); }
+        else if(t.startsWith("### ")){ pendingTitle = t.slice(4).replace(/\*\*/g,""); const h=document.createElement("div"); h.className="sub"; h.textContent=pendingTitle; out.appendChild(h); }
+        else { const p=document.createElement("div"); p.className="note"; p.textContent=t.replace(/\*\*/g,""); out.appendChild(p); }
+      });
+    }
+  });
+  // Titles are already shown above each message; hide the duplicate label inside the box
+  out.querySelectorAll(".msg .title").forEach(t => t.remove());
+}
+
+$("copyAll").onclick = async ev => {
+  if(!lastText) return;
+  try{ await navigator.clipboard.writeText(lastText.replace(/<<<MSG>>>|<<<END>>>/g,"")); ev.target.textContent="Copied"; setTimeout(()=>ev.target.textContent="Copy everything",1500);}catch(e){}
+};
+$("history").onchange = e => {
+  const h = history[e.target.value]; if(!h) return;
+  lastText = h.text; render(h.text); setStatus("Loaded: " + h.title);
+};
+
+$("testBtn").onclick = async () => {
+  const key = $("key").value.trim() || store.get("key","");
+  const model = $("model").value.trim() || "gemini-3.8-flash";
+  if(!key){ setStatus("Add your API key first.", true); return; }
+  const t0 = Date.now();
+  setStatus("Testing " + model + "...");
+  const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 30000);
+  try{
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
+      method:"POST", headers:{"Content-Type":"text/plain;charset=UTF-8"}, signal: ctl.signal,
+      body: JSON.stringify({contents:[{role:"user",parts:[{text:"Reply with the single word OK"}]}], generationConfig:{maxOutputTokens:200}})
+    });
+    const secs = ((Date.now()-t0)/1000).toFixed(1);
+    let d = {}; try{ d = await res.json(); }catch(e){}
+    if(!res.ok) throw new Error("HTTP " + res.status + " after " + secs + "s: " + ((d.error && d.error.message) || res.statusText));
+    setStatus("Connection works. " + model + " answered in " + secs + " seconds.");
+  }catch(e){
+    setStatus(e.name === "AbortError" ? "No answer from Google within 30 seconds. The network or Google is too slow right now." : "Test failed: " + e.message, true);
+  }finally{ clearTimeout(to); }
+};
+
+$("findBtn").onclick = async () => {
+  const key = $("key").value.trim() || store.get("key","");
+  if(!key){ setStatus("Add your API key first.", true); return; }
+  const list = ["gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-3.8-flash","gemini-3.6-flash","gemini-3.5-flash","gemini-flash-lite-latest","gemini-flash-latest"];
+  const results = [];
+  for(const m of list){
+    setStatus("Trying " + m + "... (" + results.length + " of " + list.length + " tested)");
+    const ctl = new AbortController(); const to = setTimeout(()=>ctl.abort(), 20000);
+    try{
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(key)}`, {
+        method:"POST", headers:{"Content-Type":"text/plain;charset=UTF-8"}, signal: ctl.signal,
+        body: JSON.stringify({contents:[{role:"user",parts:[{text:"Reply with the single word OK"}]}], generationConfig:{maxOutputTokens:200}})
+      });
+      clearTimeout(to);
+      if(res.ok){
+        $("model").value = m; store.set("model", m);
+        setStatus("Found a working model: " + m + ". It is now saved in Settings. Press Generate.");
+        return;
+      }
+      results.push(m + ": HTTP " + res.status);
+    }catch(e){ clearTimeout(to); results.push(m + ": " + (e.name==="AbortError" ? "no answer" : e.message)); }
+  }
+  setStatus("No model worked right now. Results: " + results.join(" | ") + ". Wait 10 to 15 minutes and try again.", true);
+};
+
+loadSettings(); renderServices(); renderHistory();
+</script>
+</body>
+</html>
